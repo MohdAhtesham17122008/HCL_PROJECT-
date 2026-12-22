@@ -1,0 +1,3 @@
+-- Customer recency bands
+-- Run after loading the retail_transactions table used by the RFM pipeline.
+WITH s AS (SELECT datetime(MAX(InvoiceDate),'+1 day') AS Snapshot FROM retail_transactions), c AS (SELECT CustomerID, julianday((SELECT Snapshot FROM s))-julianday(MAX(CASE WHEN Quantity>0 AND InvoiceNo NOT LIKE 'C%' THEN InvoiceDate END)) AS Recency_Days FROM retail_transactions WHERE CustomerID IS NOT NULL GROUP BY CustomerID) SELECT CASE WHEN Recency_Days<=30 THEN '0-30 days' WHEN Recency_Days<=90 THEN '31-90 days' WHEN Recency_Days<=180 THEN '91-180 days' WHEN Recency_Days<=365 THEN '181-365 days' ELSE '365+ days or no purchase' END AS Recency_Band, COUNT(*) AS Customers FROM c GROUP BY Recency_Band ORDER BY MIN(Recency_Days);
