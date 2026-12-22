@@ -1,0 +1,3 @@
+-- Customers with highest refund exposure
+-- Run after loading the retail_transactions table used by the RFM pipeline.
+WITH c AS (SELECT CustomerID,SUM(CASE WHEN Quantity>0 AND InvoiceNo NOT LIKE 'C%' THEN Quantity*UnitPrice ELSE 0 END) AS Gross_Purchases,SUM(CASE WHEN Quantity<0 OR InvoiceNo LIKE 'C%' THEN ABS(Quantity*UnitPrice) ELSE 0 END) AS Refunds FROM retail_transactions WHERE CustomerID IS NOT NULL GROUP BY CustomerID) SELECT CustomerID,ROUND(Gross_Purchases,2) AS Gross_Purchases,ROUND(Refunds,2) AS Refunds,ROUND(Gross_Purchases-Refunds,2) AS Net_Monetary,ROUND(100.0*Refunds/NULLIF(Gross_Purchases,0),2) AS Refund_Rate_Pct FROM c WHERE Refunds>0 ORDER BY Refund_Rate_Pct DESC LIMIT 100;
